@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>راوي</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1fb;--card:#fff;--ink:#18214d;--acc:#b4235a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#11152b;--card:#1c2243;--ink:#e8ebff;--acc:#e0527f;color-scheme:dark}}
+body{margin:0 auto;max-width:640px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.7 Tajawal,sans-serif}
+h1{font-size:2.4rem;margin:0}
+details,section{background:var(--card);border-radius:12px;padding:12px;margin:12px 0}
+input,textarea,select{box-sizing:border-box;width:100%;margin:4px 0 10px;padding:10px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid #8886;border-radius:8px}
+button{font:inherit;font-weight:800;padding:12px 22px;border:0;border-radius:8px;background:var(--acc);color:#fff}
+button:disabled{opacity:.5}
+canvas{width:100%;background:#000;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>راوي</h1>
+<details><summary>المفاتيح (تتحفظ في تليفونك برك)</summary><div id="keys"></div></details>
+<section>
+<textarea id="idea" rows="3" placeholder="فكرة القصة، الأبطال، والمغزى"></textarea>
+<label>الجمهور<select id="aud"><option>أطفال</option><option>شباب</option><option>كبار</option></select></label>
+<label>المدة<select id="min"><option value="1">دقيقة (للتجربة)</option><option value="4">4 دقايق</option></select></label>
+<label>لغة الراوي<select id="lang"><option>العربية الفصحى</option><option>العربية المصرية</option><option>English</option><option>Français</option></select></label>
+<label>الترجمة المكتوبة<select id="sub"><option value="">بلا</option><option>العربية</option><option>English</option><option>Français</option></select></label>
+<label>صوت الراوي<select id="voice"><option value="Sulafat">دافي</option><option value="Gacrux">ناضج</option><option value="Charon">رصين</option><option value="Leda">شبابي</option></select></label>
+<label>تعليمات خاصة<textarea id="sys" rows="2"></textarea></label>
+<label>صوتك أنت (اختياري)<input id="snd" type="file" accept="audio/*"></label>
+<button id="go">اصنع القصة</button> <button id="new">قصة جديدة</button>
+<p id="st" role="status"></p>
+<canvas id="cv" width="1280" height="720"></canvas>
+<a id="dl" hidden>نزّل الفيديو</a>
+<div id="story"></div>
+</section>
+<script>
+const $=id=>document.getElementById(id),say=t=>$('st').textContent=t;
+const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const P=[
+['Gemini','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions','gemini-3.8-flash'],
+['Groq','https://api.groq.com/openai/v1/chat/completions','openai/gpt-oss-120b'],
+['OpenRouter','https://openrouter.ai/api/v1/chat/completions','openrouter/free'],
+['Mistral','https://api.mistral.ai/v1/chat/completions','mistral-small-latest']];
+function field(k,d,type,ph){
+  const i=document.createElement('input');
+  i.type=type;i.placeholder=ph;i.value=get(k,d);i.dir='ltr';
+  i.oninput=()=>set(k,i.value.trim());$('keys').append(i);
+}
+P.forEach(([n,,m])=>{field('key_'+n,'','password',n+' API key');field('model_'+n,m,'text',n+' model')});
+field('key_Pollinations','','password','Pollinations key (اختياري)');
+$('sys').value=get('sys2','');$('sys').oninput=()=>set('sys2',$('sys').value);
+
+let S={imgs:[]};
+
+async function ask(content){
+  const errs=[];
+  for(const [n,url,def] of P){
+    const key=get('key_'+n,'');
+    if(!key)continue;
+    say(n+' يكتب ويراجع...');
+    try{
+      const r=await fetch(url,{method:'POST',signal:AbortSignal.timeout(120000),
+        headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+        body:JSON.stringify({model:get('model_'+n,def),messages:[{role:'user',content}]})});
+      if(!r.ok){errs.push(n+': خطأ '+r.status);continue}
+      const t=(await r.json()).choices[0].message.content;
+      const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+      if(j.scenes?.length)return j;
+      errs.push(n+': رد ناقص');
+    }catch{errs.push(n+': فشل')}
+  }
+  throw new Error(errs.join(' | ')||'حط مفتاح واحد على الأقل');
+}
+
+async function write(){
+  const m=+$('min').value,sub=$('sub').value;
+  const draft=await ask(`أنت كاتب قصص محترف. اكتب قصة موجهة لـ${$('aud').value}، فكرتها: ${$('idea').value}. ${$('sys').value}
+فيها بداية وعقدة ونهاية، مقسمة إلى ${m*4} مشاهد، ومجموع نص الراوي حوالي ${m*125} كلمة.
+"say": نص الراوي بـ${$('lang').value}. "sub": ${sub?'ترجمة say إلى '+sub:'فارغ'}.
+"character": وصف ثابت ودقيق للشخصيات بالإنجليزية. "image": وصف المشهد بالإنجليزية.
+أجب بـ JSON فقط: {"character":"","scenes":[{"say":"","sub":"","image":""}]}`);
+  try{
+    const fixed=await ask('راجع الإملاء والنحو وتسلسل الأحداث والترجمة، وأرجع نفس JSON كاملاً فقط: '+JSON.stringify(draft));
+    return fixed.scenes.length===draft.scenes.length?fixed:draft;
+  }catch{return draft}
+}
+
+async function voice(){
+  const key=get('key_Gemini','');
+  if(!key)throw new Error('الصوت يلزمو مفتاح Gemini، ولا ارفع صوتك');
+  say('الراوي يسجل...');
+  let err='';
+  for(const m of ['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts']){
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{
+      method:'POST',signal:AbortSignal.timeout(300000),
+      headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:S.story.scenes.map(s=>s.say).join(' <short pause> '),
+        speech_metadata:{style:'warm expressive human storyteller, unhurried, natural breathing and pauses'}}]}],
+        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:$('voice').value}}}})});
+    if(!r.ok){err=r.status;continue}
+    const b=(await r.json()).candidates[0].content.parts[0].inlineData.data;
+    return new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'audio/wav'});
+  }
+  throw new Error('خطأ في الصوت '+err);
+}
+
+async function pictures(){
+  const key=get('key_Pollinations',''),sc=S.story.scenes;
+  for(let i=0;i<sc.length;i++){
+    for(let n=0;n<3&&!S.imgs[i];n++){
+      say(`يرسم في الصورة ${i+1} من ${sc.length}...`);
+      await new Promise(r=>setTimeout(r,16000));
+      try{
+        const q=encodeURIComponent(`storybook illustration, ${S.story.character}. ${sc[i].image}`);
+        const r=await fetch((key?'https://gen.pollinations.ai/image/':'https://image.pollinations.ai/prompt/')+q+'?model=flux&width=1280&height=720&seed=7'+(key?'&key='+encodeURIComponent(key):''),{signal:AbortSignal.timeout(90000)});
+        if(r.ok)S.imgs[i]=await createImageBitmap(await r.blob());
+        else say('خطأ صور '+r.status);
+      }catch{}
+    }
+    if(!S.imgs[i])throw new Error('الصور وقفت في '+(i+1));
+  }
+}
+
+async function record(ac,blob){
+  const buf=await ac.decodeAudioData(await blob.arrayBuffer());
+  const sc=S.story.scenes,total=sc.reduce((a,s)=>a+s.say.length,0);
+  let sum=0;
+  const ends=sc.map(s=>(sum+=s.say.length)/total*buf.duration);
+  const src=ac.createBufferSource(),out=ac.createMediaStreamDestination();
+  src.buffer=buf;src.connect(out);
+  const cv=$('cv'),g=cv.getContext('2d'),stream=cv.captureStream(30);
+  stream.addTrack(out.stream.getAudioTracks()[0]);
+  const type=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const rec=new MediaRecorder(stream,{mimeType:type}),chunks=[];
+  rec.ondataavailable=e=>chunks.push(e.data);
+  return new Promise(done=>{
+    rec.onstop=()=>{
+      const a=$('dl');
+      a.href=URL.createObjectURL(new Blob(chunks,{type}));
+      a.download='story.'+(type.includes('mp4')?'mp4':'webm');
+      a.hidden=false;done();
+    };
+    let t0;
+    const draw=()=>{
+      const t=ac.currentTime-t0;
+      let i=ends.findIndex(e=>t<e);if(i<0)i=sc.length-1;
+      const from=i?ends[i-1]:0,f=Math.min(.999,(t-from)/(ends[i]-from)),im=S.imgs[i];
+      const z=Math.max(1280/im.width,720/im.height)*(1+.08*f);
+      g.drawImage(im,(1280-im.width*z)/2,(720-im.height*z)/2,im.width*z,im.height*z);
+      const w=(sc[i].sub||'').split(' '),k=Math.floor(f*Math.ceil(w.length/8))*8,line=w.slice(k,k+8).join(' ');
+      if($('sub').value&&line){
+        g.font='800 40px Tajawal,sans-serif';g.textAlign='center';
+        g.direction=$('sub').value==='العربية'?'rtl':'ltr';
+        g.lineWidth=8;g.strokeStyle='#000';g.fillStyle='#fff';
+        g.strokeText(line,640,670,1220);g.fillText(line,640,670,1220);
+      }
+      say(`يركّب الفيديو ${Math.floor(t)} / ${Math.floor(buf.duration)} ثانية`);
+      if(t<buf.duration)requestAnimationFrame(draw);else rec.stop();
+    };
+    rec.start(1000);t0=ac.currentTime;src.start();draw();
+  });
+}
+
+$('go').onclick=async()=>{
+  if(!$('idea').value.trim())return say('اكتب فكرة القصة');
+  const ac=new AudioContext();ac.resume();
+  $('go').disabled=$('new').disabled=true;
+  try{
+    S.story||=await write();
+    $('story').textContent=S.story.scenes.map(s=>s.say).join(' ');
+    const own=$('snd').files[0];
+    if(!own)S.audio||=await voice();
+    await pictures();
+    await record(ac,own||S.audio);
+    say('الفيديو جاهز');
+  }catch(e){say(e.message+'. عاود اضغط باش يكمل من وين وقف')}
+  ac.close();$('go').disabled=$('new').disabled=false;
+};
+$('voice').onchange=()=>S.audio=null;
+$('new').onclick=()=>{S={imgs:[]};$('story').textContent='';$('dl').hidden=true;say('')};
+</script>
+</body>
+</html>
