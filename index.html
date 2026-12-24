@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>راوي</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#b4235a">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1fb;--card:#fff;--ink:#18214d;--acc:#b4235a;color-scheme:light}
@@ -15,18 +17,31 @@ input,textarea,select{box-sizing:border-box;width:100%;margin:4px 0 10px;padding
 button{font:inherit;font-weight:800;padding:12px 22px;border:0;border-radius:8px;background:var(--acc);color:#fff}
 button:disabled{opacity:.5}
 canvas{width:100%;background:#000;border-radius:8px}
+summary{font-weight:800}
+a:not([hidden]){display:inline-block;margin:10px 0;padding:12px 22px;border-radius:8px;background:var(--acc);color:#fff;font-weight:800;text-decoration:none}
 </style>
 </head>
 <body>
 <h1>راوي</h1>
+<button id="inst">ثبّت على الشاشة الرئيسية</button>
+<details><summary>كيفاش نستعملو في أندرويد</summary>
+<ol>
+<li>حلو في Chrome وحط مفتاح Gemini في «المفاتيح».</li>
+<li>اكتب الفكرة، اختار المواصفات واضغط «اصنع القصة». اسمح بالإشعارات.</li>
+<li>كي يجيك الإشعار، اضغط «نزّل الفيديو». تلقاه في Downloads.</li>
+<li>للتثبيت: زر «ثبّت»، ولا قائمة Chrome ⋮ ثم Add to Home screen.</li>
+<li>للخلفية: إعدادات التليفون، التطبيقات، Chrome، البطارية، بلا قيود (Unrestricted).</li>
+</ol>
+</details>
 <details><summary>المفاتيح (تتحفظ في تليفونك برك)</summary><div id="keys"></div></details>
 <section>
 <textarea id="idea" rows="3" placeholder="فكرة القصة، الأبطال، والمغزى"></textarea>
 <label>الجمهور<select id="aud"><option>أطفال</option><option>شباب</option><option>كبار</option></select></label>
-<label>المدة<select id="min"><option value="1">دقيقة (للتجربة)</option><option value="4">4 دقايق</option></select></label>
+<label>المدة<select id="min"><option value="0.25">15 ثانية</option><option value="0.5">30 ثانية</option><option value="1" selected>دقيقة</option><option value="2">دقيقتين</option><option value="3">3 دقايق</option><option value="4">4 دقايق</option></select></label>
 <label>لغة الراوي<select id="lang"><option>العربية الفصحى</option><option>العربية المصرية</option><option>English</option><option>Français</option></select></label>
 <label>الترجمة المكتوبة<select id="sub"><option value="">بلا</option><option>العربية</option><option>English</option><option>Français</option></select></label>
 <label>صوت الراوي<select id="voice"><option value="Sulafat">دافي</option><option value="Gacrux">ناضج</option><option value="Charon">رصين</option><option value="Leda">شبابي</option></select></label>
+<label>نبرة الصوت<select id="tone"><option value="warm expressive human storyteller, unhurried, natural breathing and pauses">دافية</option><option value="low, tense horror storyteller, slow and hushed, with suspenseful pauses">رعب</option></select></label>
 <label>تعليمات خاصة<textarea id="sys" rows="2"></textarea></label>
 <label>صوتك أنت (اختياري)<input id="snd" type="file" accept="audio/*"></label>
 <button id="go">اصنع القصة</button> <button id="new">قصة جديدة</button>
@@ -53,6 +68,29 @@ P.forEach(([n,,m])=>{field('key_'+n,'','password',n+' API key');field('model_'+n
 field('key_Pollinations','','password','Pollinations key (اختياري)');
 $('sys').value=get('sys2','');$('sys').oninput=()=>set('sys2',$('sys').value);
 
+// مؤقت في Worker باش ما يتعطلش برشا في الخلفية
+const tick=new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])'],{type:'text/javascript'})));
+const waits={};let wid=0;
+tick.onmessage=e=>{waits[e.data]();delete waits[e.data]};
+const sleep=ms=>new Promise(r=>{waits[++wid]=r;tick.postMessage([wid,ms])});
+
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+async function notify(body){
+  try{
+    if(Notification.permission==='granted')(await navigator.serviceWorker.ready).showNotification('راوي',{body,icon:'icon-192.png'});
+  }catch{}
+}
+let running=false,lock;
+async function keepOn(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(running&&!document.hidden)keepOn()});
+
+let installer;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e});
+$('inst').onclick=()=>{
+  if(installer){installer.prompt();installer=null}
+  else alert('من قائمة Chrome ⋮ اختار Add to Home screen');
+};
+
 let S={imgs:[]};
 
 async function ask(content){
@@ -78,7 +116,7 @@ async function ask(content){
 async function write(){
   const m=+$('min').value,sub=$('sub').value;
   const draft=await ask(`أنت كاتب قصص محترف. اكتب قصة موجهة لـ${$('aud').value}، فكرتها: ${$('idea').value}. ${$('sys').value}
-فيها بداية وعقدة ونهاية، مقسمة إلى ${m*4} مشاهد، ومجموع نص الراوي حوالي ${m*125} كلمة.
+فيها بداية وعقدة ونهاية، مقسمة إلى ${Math.max(2,Math.round(m*4))} مشاهد، ومجموع نص الراوي حوالي ${Math.round(m*125)} كلمة.
 "say": نص الراوي بـ${$('lang').value}. "sub": ${sub?'ترجمة say إلى '+sub:'فارغ'}.
 "character": وصف ثابت ودقيق للشخصيات بالإنجليزية. "image": وصف المشهد بالإنجليزية.
 أجب بـ JSON فقط: {"character":"","scenes":[{"say":"","sub":"","image":""}]}`);
@@ -98,7 +136,7 @@ async function voice(){
       method:'POST',signal:AbortSignal.timeout(300000),
       headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
       body:JSON.stringify({contents:[{role:'user',parts:[{text:S.story.scenes.map(s=>s.say).join(' <short pause> '),
-        speech_metadata:{style:'warm expressive human storyteller, unhurried, natural breathing and pauses'}}]}],
+        speech_metadata:{style:$('tone').value}}]}],
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:$('voice').value}}}})});
     if(!r.ok){err=r.status;continue}
     const b=(await r.json()).candidates[0].content.parts[0].inlineData.data;
@@ -112,7 +150,7 @@ async function pictures(){
   for(let i=0;i<sc.length;i++){
     for(let n=0;n<3&&!S.imgs[i];n++){
       say(`يرسم في الصورة ${i+1} من ${sc.length}...`);
-      await new Promise(r=>setTimeout(r,16000));
+      await sleep(16000);
       try{
         const q=encodeURIComponent(`storybook illustration, ${S.story.character}. ${sc[i].image}`);
         const r=await fetch((key?'https://gen.pollinations.ai/image/':'https://image.pollinations.ai/prompt/')+q+'?model=flux&width=1280&height=720&seed=7'+(key?'&key='+encodeURIComponent(key):''),{signal:AbortSignal.timeout(90000)});
@@ -130,7 +168,7 @@ async function record(ac,blob){
   let sum=0;
   const ends=sc.map(s=>(sum+=s.say.length)/total*buf.duration);
   const src=ac.createBufferSource(),out=ac.createMediaStreamDestination();
-  src.buffer=buf;src.connect(out);
+  src.buffer=buf;src.connect(out);src.connect(ac.destination);
   const cv=$('cv'),g=cv.getContext('2d'),stream=cv.captureStream(30);
   stream.addTrack(out.stream.getAudioTracks()[0]);
   const type=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
@@ -158,7 +196,7 @@ async function record(ac,blob){
         g.strokeText(line,640,670,1220);g.fillText(line,640,670,1220);
       }
       say(`يركّب الفيديو ${Math.floor(t)} / ${Math.floor(buf.duration)} ثانية`);
-      if(t<buf.duration)requestAnimationFrame(draw);else rec.stop();
+      if(t<buf.duration)sleep(33).then(draw);else rec.stop();
     };
     rec.start(1000);t0=ac.currentTime;src.start();draw();
   });
@@ -167,6 +205,8 @@ async function record(ac,blob){
 $('go').onclick=async()=>{
   if(!$('idea').value.trim())return say('اكتب فكرة القصة');
   const ac=new AudioContext();ac.resume();
+  try{Notification.requestPermission()}catch{}
+  running=true;keepOn();
   $('go').disabled=$('new').disabled=true;
   try{
     S.story||=await write();
@@ -175,11 +215,12 @@ $('go').onclick=async()=>{
     if(!own)S.audio||=await voice();
     await pictures();
     await record(ac,own||S.audio);
-    say('الفيديو جاهز');
-  }catch(e){say(e.message+'. عاود اضغط باش يكمل من وين وقف')}
+    say('الفيديو جاهز');notify('الفيديو جاهز، ادخل نزّلو');
+  }catch(e){say(e.message+'. عاود اضغط باش يكمل من وين وقف');notify('الخدمة وقفت، ادخل للأبليكسيون')}
+  running=false;lock?.release();
   ac.close();$('go').disabled=$('new').disabled=false;
 };
-$('voice').onchange=()=>S.audio=null;
+$('voice').onchange=$('tone').onchange=()=>S.audio=null;
 $('new').onclick=()=>{S={imgs:[]};$('story').textContent='';$('dl').hidden=true;say('')};
 </script>
 </body>
