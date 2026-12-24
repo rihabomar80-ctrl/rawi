@@ -1,105 +1,237 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>VDownloader Pro</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>راوي</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#b4235a">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--text:#0f1720;--muted:#5d6b7a;--accent:#0b7a6f;--accent-2:#0e9384;--line:#e1e6eb;--ok:#127a43}
-@media (prefers-color-scheme:dark){:root{--bg:#0c1116;--card:#141b22;--text:#e9eef3;--muted:#8a99a8;--accent:#2dd4bf;--accent-2:#5eead4;--line:#243039;--ok:#4ade80}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
-main{max-width:600px;margin:0 auto;padding:28px 16px 40px}
-header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
-#mark{width:46px;height:46px;border-radius:12px;flex:none;object-fit:cover;background:var(--accent);color:#fff;display:grid;place-items:center}
-h1{font-size:1.3rem;margin:0;line-height:1.2}
-.sub{color:var(--muted);margin:2px 0 0;font-size:.92rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-input[type=url]{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit}
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
-.seg label{position:relative}
-.seg input{position:absolute;opacity:0;inset:0;cursor:pointer}
-.seg span{display:block;text-align:center;padding:9px 4px;border:1px solid var(--line);border-radius:10px;font-size:.9rem;color:var(--muted)}
-.seg input:checked+span{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:600}
-.seg input:focus-visible+span,input[type=url]:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#go{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font:inherit;font-weight:700;cursor:pointer}
-
-#go:disabled{opacity:.6;cursor:default}
-#status{margin-top:14px;display:none;align-items:center;gap:10px;color:var(--muted);overflow-wrap:anywhere}
-.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite;flex:none}
-@keyframes s{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
-#status a{color:var(--accent);font-weight:700}
-h2{font-size:1rem;margin:26px 0 10px}
-.file{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.92rem}
-.file:last-child{border:0}
-.file a{color:var(--text);text-decoration:none;overflow-wrap:anywhere}
-.file small{color:var(--muted);white-space:nowrap}
-.note{color:var(--muted);font-size:.82rem;margin-top:22px}
+:root{--bg:#eef1fb;--card:#fff;--ink:#18214d;--acc:#b4235a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#11152b;--card:#1c2243;--ink:#e8ebff;--acc:#e0527f;color-scheme:dark}}
+body{margin:0 auto;max-width:640px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.7 Tajawal,sans-serif}
+h1{font-size:2.4rem;margin:0}
+details,section{background:var(--card);border-radius:12px;padding:12px;margin:12px 0}
+input,textarea,select{box-sizing:border-box;width:100%;margin:4px 0 10px;padding:10px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid #8886;border-radius:8px}
+button{font:inherit;font-weight:800;padding:12px 22px;border:0;border-radius:8px;background:var(--acc);color:#fff}
+button:disabled{opacity:.5}
+canvas{width:100%;background:#000;border-radius:8px}
+summary{font-weight:800}
+a:not([hidden]){display:inline-block;margin:10px 0;padding:12px 22px;border-radius:8px;background:var(--acc);color:#fff;font-weight:800;text-decoration:none}
 </style>
 </head>
 <body>
-<main>
-<header>
-<div id="mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></div>
-<div><h1 id="t"></h1><p class="sub" id="sub"></p></div>
-</header>
-<section class="card">
-<input id="url" type="url" inputmode="url" dir="ltr" autocomplete="off">
-<div class="seg" id="seg"></div>
-<button id="go"></button>
-<div id="status"></div>
+<h1>راوي <small style="font-size:1rem">نسخة 4</small></h1>
+<button id="inst">ثبّت على الشاشة الرئيسية</button>
+<details><summary>كيفاش نستعملو في أندرويد</summary>
+<ol>
+<li>حلو في Chrome وحط مفتاح Gemini في «المفاتيح».</li>
+<li>اكتب الفكرة، اختار المواصفات واضغط «اصنع القصة». اسمح بالإشعارات.</li>
+<li>كي يجيك الإشعار، اضغط «نزّل الفيديو». تلقاه في Downloads.</li>
+<li>للتثبيت: زر «ثبّت»، ولا قائمة Chrome ⋮ ثم Add to Home screen.</li>
+<li>للخلفية: إعدادات التليفون، التطبيقات، Chrome، البطارية، بلا قيود (Unrestricted).</li>
+</ol>
+</details>
+<details><summary>المفاتيح (تتحفظ في تليفونك برك)</summary><div id="keys"></div></details>
+<section>
+<textarea id="idea" rows="3" placeholder="فكرة القصة، الأبطال، والمغزى"></textarea>
+<label>الجمهور<select id="aud"><option>أطفال</option><option>شباب</option><option>كبار</option></select></label>
+<label>المدة<select id="min"><option value="0.25">15 ثانية</option><option value="0.5">30 ثانية</option><option value="1" selected>دقيقة</option><option value="2">دقيقتين</option><option value="3">3 دقايق</option><option value="4">4 دقايق</option></select></label>
+<label>لغة الراوي<select id="lang"><option>العربية الفصحى</option><option>العربية المصرية</option><option>English</option><option>Français</option></select></label>
+<label>الترجمة المكتوبة<select id="sub"><option value="">بلا</option><option>العربية</option><option>English</option><option>Français</option></select></label>
+<label>صوت الراوي<select id="voice"><option value="Sulafat">دافي</option><option value="Gacrux">ناضج</option><option value="Charon">رصين</option><option value="Leda">شبابي</option></select></label>
+<label>نبرة الصوت<select id="tone"><option value="warm expressive human storyteller, unhurried, natural breathing and pauses">دافية</option><option value="low, tense horror storyteller, slow and hushed, with suspenseful pauses">رعب</option></select></label>
+<label>تعليمات خاصة<textarea id="sys" rows="2"></textarea></label>
+<label>صوتك أنت (اختياري)<input id="snd" type="file" accept="audio/*"></label>
+<button id="go">اصنع القصة</button> <button id="new">قصة جديدة</button>
+<p id="st" role="status"></p>
+<canvas id="cv" width="1280" height="720"></canvas>
+<a id="dl" hidden>نزّل الفيديو</a>
+<button id="share" hidden>شارك الفيديو</button>
+<div id="story"></div>
 </section>
-<h2 id="rt"></h2>
-<section class="card" id="files"></section>
-<p class="note" id="note"></p>
-</main>
 <script>
-const T={
-ar:{t:"VDownloader Pro",sub:"الصق الرابط، اختر الجودة، ونزّل.",ph:"الصق رابط الفيديو هنا",best:"الأعلى",audio:"MP3",go:"تنزيل",busy:"جاري التنزيل... قد ياخذ دقائق، لا تغلق الصفحة.",done:"تم التنزيل ✅",save:"حفظ الملف",recent:"آخر التنزيلات",empty:"لا توجد ملفات بعد.",note:"نزّل فقط المحتوى الذي تملك حقوقه أو المسموح باستخدامه.",bad_url:"الرابط غير صحيح.",busyE:"فيه تنزيل شغال، انتظر.",failed:"فشل التنزيل. تأكد من الرابط وحدّث الأداة: pip install -U yt-dlp",net:"تعذر الاتصال بالسيرفر."},
-en:{t:"VDownloader Pro",sub:"Paste a link, pick the quality, download.",ph:"Paste the video link here",best:"Best",audio:"MP3",go:"Download",busy:"Downloading... this can take a few minutes, keep this page open.",done:"Done ✅",save:"Save file",recent:"Recent downloads",empty:"No files yet.",note:"Only download content you own or have permission to use.",bad_url:"Invalid link.",busyE:"A download is already running.",failed:"Download failed. Check the link and update the tool: pip install -U yt-dlp",net:"Could not reach the server."}};
-const L=(navigator.language||"en").startsWith("ar")?"ar":"en",S=T[L];
-document.documentElement.lang=L;document.documentElement.dir=L==="ar"?"rtl":"ltr";
-const $=id=>document.getElementById(id);
-$("t").textContent=document.title=S.t;$("sub").textContent=S.sub;$("url").placeholder=S.ph;
-$("go").textContent=S.go;$("rt").textContent=S.recent;$("note").textContent=S.note;
-[["best",S.best],["1080","1080p"],["720","720p"],["audio",S.audio]].forEach(([v,l],i)=>{
-  const lb=document.createElement("label"),r=document.createElement("input"),sp=document.createElement("span");
-  r.type="radio";r.name="q";r.value=v;r.checked=i===0;sp.textContent=l;lb.append(r,sp);$("seg").appendChild(lb);
-});
-// Use /logo.png if it exists
-const img=new Image();img.onload=()=>{img.id="mark";img.alt="";$("mark").replaceWith(img)};img.src="/logo.png";
+const $=id=>document.getElementById(id),say=t=>$('st').textContent=t;
+const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const P=[
+['Gemini','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions','gemini-3.8-flash'],
+['Groq','https://api.groq.com/openai/v1/chat/completions','openai/gpt-oss-120b'],
+['OpenRouter','https://openrouter.ai/api/v1/chat/completions','openrouter/free'],
+['Mistral','https://api.mistral.ai/v1/chat/completions','mistral-small-latest']];
+function field(k,d,type,ph){
+  const i=document.createElement('input');
+  i.type=type;i.placeholder=ph;i.value=get(k,d);i.dir='ltr';
+  i.oninput=()=>set(k,i.value.trim());$('keys').append(i);
+}
+P.forEach(([n,,m])=>{field('key_'+n,'','password',n+' API key');field('model_'+n,m,'text',n+' model')});
+field('key_Pollinations','','password','Pollinations key (اختياري)');
+$('sys').value=get('sys2','');$('sys').oninput=()=>set('sys2',$('sys').value);
 
-const size=b=>b>1e9?(b/1e9).toFixed(1)+" GB":(b/1e6).toFixed(1)+" MB";
-async function files(){
-  const box=$("files");box.textContent="";
+// مؤقت في Worker باش ما يتعطلش برشا في الخلفية
+const tick=new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])'],{type:'text/javascript'})));
+const waits={};let wid=0;
+tick.onmessage=e=>{waits[e.data]();delete waits[e.data]};
+const sleep=ms=>new Promise(r=>{waits[++wid]=r;tick.postMessage([wid,ms])});
+
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+async function notify(body){
   try{
-    const list=await (await fetch("/api/files")).json();
-    if(!list.length){box.textContent=S.empty;box.style.color="var(--muted)";return}
-    list.forEach(f=>{
-      const d=document.createElement("div");d.className="file";
-      const a=document.createElement("a");a.href=f.link;a.textContent=f.name;a.dir="auto";
-      const s=document.createElement("small");s.textContent=size(f.size);
-      d.append(a,s);box.appendChild(d);
-    });
-  }catch(e){box.textContent=S.empty}
+    if(Notification.permission==='granted')(await navigator.serviceWorker.ready).showNotification('راوي',{body,icon:'icon-192.png'});
+  }catch{}
 }
-async function go(){
-  const url=$("url").value.trim();if(!url)return;
-  const mode=document.querySelector("input[name=q]:checked").value,st=$("status");
-  $("go").disabled=true;st.style.display="flex";st.textContent="";
-  const sp=document.createElement("div");sp.className="spin";const tx=document.createElement("span");tx.textContent=S.busy;st.append(sp,tx);
+let running=false,lock;
+async function keepOn(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(running&&!document.hidden)keepOn()});
+
+let installer;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e});
+$('inst').onclick=()=>{
+  if(installer){installer.prompt();installer=null}
+  else alert('من قائمة Chrome ⋮ اختار Add to Home screen');
+};
+
+let S={imgs:[]};
+
+const why=d=>(d?.error?.message||d?.[0]?.error?.message||'').slice(0,150);
+
+async function ask(content){
+  const errs=[];
+  for(const [n,url,def] of P){
+    const key=get('key_'+n,'');
+    if(!key)continue;
+    say(n+' يكتب ويراجع...');
+    try{
+      const g=n==='Gemini',model=get('model_'+n,def);
+      const r=await fetch(g?`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`:url,{method:'POST',signal:AbortSignal.timeout(180000),
+        headers:{'Content-Type':'application/json',...(g?{'x-goog-api-key':key}:{Authorization:'Bearer '+key})},
+        body:JSON.stringify(g?{contents:[{role:'user',parts:[{text:content}]}],generationConfig:{responseMimeType:'application/json'}}:{model,messages:[{role:'user',content}]})});
+      const d=await r.json().catch(()=>null);
+      if(!r.ok){errs.push(n+': خطأ '+r.status+' '+why(d));continue}
+      const t=g?d.candidates[0].content.parts.map(p=>p.thought?'':p.text||'').join(''):d.choices[0].message.content;
+      const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+      if(j.scenes?.length)return j;
+      errs.push(n+': رد ناقص');
+    }catch(e){errs.push(n+': فشل، '+e.message)}
+  }
+  throw new Error(errs.join(' | ')||'حط مفتاح واحد على الأقل');
+}
+
+async function write(){
+  const m=+$('min').value,sub=$('sub').value;
+  const draft=await ask(`أنت كاتب قصص محترف. اكتب قصة موجهة لـ${$('aud').value}، فكرتها: ${$('idea').value}. ${$('sys').value}
+فيها بداية وعقدة ونهاية، مقسمة إلى ${Math.max(2,Math.round(m*4))} مشاهد، ومجموع نص الراوي حوالي ${Math.round(m*125)} كلمة.
+"say": نص الراوي بـ${$('lang').value}. "sub": ${sub?'ترجمة say إلى '+sub:'فارغ'}.
+"character": وصف ثابت ودقيق للشخصيات بالإنجليزية. "image": وصف المشهد بالإنجليزية.
+أجب بـ JSON فقط: {"character":"","scenes":[{"say":"","sub":"","image":""}]}`);
   try{
-    const r=await fetch("/api/download",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({url,mode})});
-    const d=await r.json();st.textContent="";
-    if(!r.ok){st.textContent=S[d.error==="busy"?"busyE":d.error]||S.failed}
-    else{st.append(S.done+" ");const a=document.createElement("a");a.href=d.link;a.textContent=S.save;st.appendChild(a);files()}
-  }catch(e){st.textContent=S.net}
-  $("go").disabled=false;
+    const fixed=await ask('راجع الإملاء والنحو وتسلسل الأحداث والترجمة، وأرجع نفس JSON كاملاً فقط: '+JSON.stringify(draft));
+    return fixed.scenes.length===draft.scenes.length?fixed:draft;
+  }catch{return draft}
 }
-$("go").onclick=go;
-$("url").addEventListener("keydown",e=>{if(e.key==="Enter")go()});
-files();
+
+async function voice(){
+  const key=get('key_Gemini','');
+  if(!key)throw new Error('الصوت يلزمو مفتاح Gemini، ولا ارفع صوتك');
+  say('الراوي يسجل...');
+  let err='';
+  for(const m of ['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts']){
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{
+      method:'POST',signal:AbortSignal.timeout(300000),
+      headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:S.story.scenes.map(s=>s.say).join(' <short pause> '),
+        speech_metadata:{style:$('tone').value}}]}],
+        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:$('voice').value}}}})});
+    if(!r.ok){err=r.status+' '+why(await r.json().catch(()=>null));continue}
+    const b=(await r.json()).candidates[0].content.parts[0].inlineData.data;
+    return new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'audio/wav'});
+  }
+  throw new Error('خطأ في الصوت '+err);
+}
+
+async function pictures(){
+  const key=get('key_Pollinations',''),sc=S.story.scenes;
+  for(let i=0;i<sc.length;i++){
+    for(let n=0;n<3&&!S.imgs[i];n++){
+      say(`يرسم في الصورة ${i+1} من ${sc.length}...`);
+      await sleep(16000);
+      try{
+        const q=encodeURIComponent(`storybook illustration, ${S.story.character}. ${sc[i].image}`);
+        const r=await fetch((key?'https://gen.pollinations.ai/image/':'https://image.pollinations.ai/prompt/')+q+'?model=flux&width=1280&height=720&seed=7'+(key?'&key='+encodeURIComponent(key):''),{signal:AbortSignal.timeout(90000)});
+        if(r.ok)S.imgs[i]=await createImageBitmap(await r.blob());
+        else say('خطأ صور '+r.status);
+      }catch{}
+    }
+    if(!S.imgs[i])throw new Error('الصور وقفت في '+(i+1));
+  }
+}
+
+async function record(ac,blob){
+  const buf=await ac.decodeAudioData(await blob.arrayBuffer());
+  const sc=S.story.scenes,total=sc.reduce((a,s)=>a+s.say.length,0);
+  let sum=0;
+  const ends=sc.map(s=>(sum+=s.say.length)/total*buf.duration);
+  const src=ac.createBufferSource(),out=ac.createMediaStreamDestination();
+  src.buffer=buf;src.connect(out);src.connect(ac.destination);
+  const cv=$('cv'),g=cv.getContext('2d'),stream=cv.captureStream(30);
+  stream.addTrack(out.stream.getAudioTracks()[0]);
+  const type=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const rec=new MediaRecorder(stream,{mimeType:type}),chunks=[];
+  rec.ondataavailable=e=>chunks.push(e.data);
+  return new Promise(done=>{
+    rec.onstop=()=>{
+      const a=$('dl');
+      const mime=type.split(';')[0],blob=new Blob(chunks,{type:mime});
+      a.href=URL.createObjectURL(blob);
+      a.download='story.'+(type.includes('mp4')?'mp4':'webm');
+      a.hidden=false;
+      const file=new File([blob],a.download,{type:mime});
+      $('share').hidden=false;
+      $('share').onclick=()=>navigator.share({files:[file]}).catch(e=>say('المشاركة ما خدمتش: '+e.message));
+      done();
+    };
+    let t0;
+    const draw=()=>{
+      const t=ac.currentTime-t0;
+      let i=ends.findIndex(e=>t<e);if(i<0)i=sc.length-1;
+      const from=i?ends[i-1]:0,f=Math.min(.999,(t-from)/(ends[i]-from)),im=S.imgs[i];
+      const z=Math.max(1280/im.width,720/im.height)*(1+.08*f);
+      g.drawImage(im,(1280-im.width*z)/2,(720-im.height*z)/2,im.width*z,im.height*z);
+      const w=(sc[i].sub||'').split(' '),k=Math.floor(f*Math.ceil(w.length/8))*8,line=w.slice(k,k+8).join(' ');
+      if($('sub').value&&line){
+        g.font='800 40px Tajawal,sans-serif';g.textAlign='center';
+        g.direction=$('sub').value==='العربية'?'rtl':'ltr';
+        g.lineWidth=8;g.strokeStyle='#000';g.fillStyle='#fff';
+        g.strokeText(line,640,670,1220);g.fillText(line,640,670,1220);
+      }
+      say(`يركّب الفيديو ${Math.floor(t)} / ${Math.floor(buf.duration)} ثانية`);
+      if(t<buf.duration)sleep(33).then(draw);else rec.stop();
+    };
+    rec.start(1000);t0=ac.currentTime;src.start();draw();
+  });
+}
+
+$('go').onclick=async()=>{
+  if(!$('idea').value.trim())return say('اكتب فكرة القصة');
+  const ac=new AudioContext();ac.resume();
+  try{Notification.requestPermission()}catch{}
+  running=true;keepOn();
+  $('go').disabled=$('new').disabled=true;
+  try{
+    S.story||=await write();
+    $('story').textContent=S.story.scenes.map(s=>s.say).join(' ');
+    const own=$('snd').files[0];
+    if(!own)S.audio||=await voice();
+    await pictures();
+    await record(ac,own||S.audio);
+    say('الفيديو جاهز');notify('الفيديو جاهز، ادخل نزّلو');
+  }catch(e){say(e.message+'. عاود اضغط باش يكمل من وين وقف');notify('الخدمة وقفت، ادخل للأبليكسيون')}
+  running=false;lock?.release();
+  ac.close();$('go').disabled=$('new').disabled=false;
+};
+$('voice').onchange=$('tone').onchange=()=>S.audio=null;
+$('new').onclick=()=>{S={imgs:[]};$('story').textContent='';$('dl').hidden=$('share').hidden=true;say('')};
 </script>
 </body>
 </html>
